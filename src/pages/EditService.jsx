@@ -1,9 +1,6 @@
-import React from 'react';
 import { useState } from 'react';
-
 import { Power, Server, XIcon } from 'lucide-react';
 import axios from 'axios';
-import { toast,ToastContainer } from 'react-toastify';
 const Base_URL = import.meta.env.VITE_API_BASE_URL;
 const EditService = ({ service, setEditService, setloader, fetchServices }) => {
     const [serviceName, setserviceName] = useState(service?.service_name || '');
@@ -12,6 +9,7 @@ const EditService = ({ service, setEditService, setloader, fetchServices }) => {
     
     const isFormValid = serviceName.trim()!='' && url.trim()!='';
     const handleAdd = async()=>{
+        setloader(true);
         try{
             const res = await axios.post(`${Base_URL}/edit-service`,{serviceId: service?._id, service_name: serviceName, url: url, isActive: isActive },{
                 withCredentials: true,
@@ -19,14 +17,15 @@ const EditService = ({ service, setEditService, setloader, fetchServices }) => {
             toast("Service Edited Successfully!",{className:"font-bold text-lg"})
             const data = res.data;
             console.log(data)
-            setloader(true);
-            fetchServices();
+            await fetchServices();
             setEditService(null);
-            setloader(false);
+            document.body.classList.remove("overflow-hidden");
         }
         catch(error)
         {
             console.error("Error editing Service",error)
+        } finally {
+            setloader(false);
         }
     }
   return (
@@ -35,7 +34,6 @@ const EditService = ({ service, setEditService, setloader, fetchServices }) => {
           document.body.classList.remove("overflow-hidden")
         }} className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 px-4 py-6 backdrop-blur-sm">
       <div onClick={(e)=>{e.stopPropagation()}} className="max-h-[88vh] w-full max-w-2xl overflow-y-auto rounded-lg border border-[#20202a] bg-[#0b0b12] p-6 shadow-2xl shadow-black/60 sm:p-8">
-        <ToastContainer/>
         <div className='flex items-start justify-between gap-4'>
         <div className='pb-8'>
             <div className="mb-4 flex h-12 w-12 items-center justify-center rounded-lg bg-purple-500/15 text-purple-300 ring-1 ring-purple-400/25">
@@ -79,11 +77,7 @@ const EditService = ({ service, setEditService, setloader, fetchServices }) => {
                         document.body.classList.remove("overflow-hidden")
                     }} className='flex h-11 cursor-pointer items-center justify-center rounded-lg border border-[#20202a] px-5 text-sm font-semibold text-slate-300 transition hover:bg-[#151521] hover:text-white'>Cancel</button>
                     <button onClick={async()=>{
-                        setloader(true);
                         await handleAdd();
-                        setloader(false);
-                        setEditService(null);
-                        document.body.classList.remove("overflow-hidden")
                     }} disabled={isFormValid?false:true} className={`flex h-11 cursor-pointer items-center justify-center rounded-lg px-5 text-sm font-semibold text-white transition ${isFormValid?"bg-purple-500 shadow-lg shadow-purple-950/30 hover:bg-purple-400":"bg-slate-700 text-slate-400 cursor-not-allowed"}`}>Save Changes</button>
                    </div>
             </div>

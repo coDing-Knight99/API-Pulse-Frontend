@@ -9,7 +9,6 @@ import {
 } from "lucide-react";
 import { useMemo, useState, useEffect } from "react";
 import { useParams } from "react-router-dom";
-import Loader from "../components/Loader";
 import Navbar from "../components/Navbar";
 import axios from "axios";
 import {
@@ -129,7 +128,7 @@ function getStatusCodePieData(metrics) {
       const statusCode = Number(key.replace("statusCode:", ""));
       const family =
         statusCode >= 200 && statusCode < 600
-          ? `${(Math.floor(statusCode)/100).toFixed(0)}xx`
+          ? `${Math.floor(statusCode / 100)}xx`
           : "Other";
 
       acc[family] = (acc[family] || 0) + Number(value || 0);
@@ -153,81 +152,48 @@ export default function KeyAnalytics({ keyId: keyIdProp}) {
   const [dailyMetricsChart,setDailyMetricsChart] = useState([]);
   const [Logs,setLogs] = useState([]);
   const metrics = keyAnalytics?.apikeyGlobal;
-  const hourlyMetrics = keyAnalytics?.apikeyMetricsHourly;
-  const dailyMetrics = keyAnalytics?.apikeyMetricsDaily;
   const totalRequests = metrics?.requests || 0;
   const totalErrors = metrics?.errors || 0;
   const errorRate = totalRequests ? ((totalErrors / totalRequests) * 100).toFixed(2) : "0.00";
   const successRate = (100 - Number(errorRate)).toFixed(2);
-  const [loader,setLoader] = useState(true);
 
   const metricCards = [
     { label: "Total Requests", value: totalRequests.toLocaleString(), icon: Activity, tone: "purple" },
-    { label: "Average Latency", value: `${metrics?.avglatency?.toFixed(2)} ms`, icon: Clock3, tone: "cyan" },
+    { label: "Average Latency", value: `${metrics?.avglatency?.toFixed(2) || "0.00"} ms`, icon: Clock3, tone: "cyan" },
     { label: "Error Rate", value: `${errorRate}%`, icon: AlertTriangle, tone: "rose" },
     { label: "Rate-Limited Requests", value: metrics?.rateLimited?.toLocaleString() || "0", icon: ShieldAlert, tone: "amber" },
     { label: "Success Rate", value: `${successRate}%`, icon: CheckCircle2, tone: "emerald" },
   ];
 
   const statusCodePieData = useMemo(() => getStatusCodePieData(metrics), [metrics]);
-  const fetchKeyMetrics = async() => {
-    try{
-      const response = await axios.get(`${Base_URL}/metrics/apikey/${keyId}`,{
-        withCredentials: true,
-    });
-    console.log("Fetched key analytics:", response.data);
-      
-    setKeyAnalytics(response.data);
-  }
-  catch(error){
-    console.error("Error fetching key analytics:", error);
-  }
-};
-const fetchKeyHourlyMatrics = async() =>{
-  try{
-    const response = await axios.get(`${Base_URL}/metrics/apikeyhourlymetrics/${keyId}`,{
-      withCredentials: true,
-  });
-  console.log("Fetched key hourly analytics:", response.data);
-  setHourlyMetricsChart(response.data);
-  }
-  catch(error){
-    console.error("Error fetching key hourly analytics:", error);
-  }
-};
-const fetchKeyDailyMatrics = async() =>{
-  try{
-    const response = await axios.get(`${Base_URL}/metrics/apikeydailyMetrics/${keyId}`,{
-      withCredentials: true,
-  });
-  console.log("Fetched key daily analytics:", response.data);
-  setDailyMetricsChart(response.data);
-  }
-  catch(error){
-    console.error("Error fetching key daily analytics:", error);
-  }
-};
-
-const getApiKeyLogs = async() =>{
-  try{
-    const response =await axios.get(`${Base_URL}/apikeyLogs/${keyId}`,{
-      withCredentials: true,
-  });
-  console.log("9999999 Fetched key logs:", response.data);
-  setLogs(response.data.logs);
-  }
-  catch(error){
-    console.error("Error fetching key logs:", error);
-  }
-}
-useEffect(() =>{
-  setLoader(true);
-  fetchKeyMetrics();
-  fetchKeyHourlyMatrics();
-  fetchKeyDailyMatrics();
-  getApiKeyLogs();
-  setLoader(false);
-  },[keyId]);
+  useEffect(() => {
+    let isMounted = true;
+    const loadKeyAnalytics = async () => {
+      try {
+        const [metricsRes, hourlyRes, dailyRes, logsRes] = await Promise.all([
+          axios.get(`${Base_URL}/metrics/apikey/${keyId}`, { withCredentials: true }),
+          axios.get(`${Base_URL}/metrics/apikeyhourlymetrics/${keyId}`, { withCredentials: true }),
+          axios.get(`${Base_URL}/metrics/apikeydailyMetrics/${keyId}`, { withCredentials: true }),
+          axios.get(`${Base_URL}/apikeyLogs/${keyId}`, { withCredentials: true }),
+        ]);
+        if (!isMounted) return;
+        console.log("Fetched key analytics:", metricsRes.data);
+        console.log("Fetched key hourly analytics:", hourlyRes.data);
+        console.log("Fetched key daily analytics:", dailyRes.data);
+        console.log("Fetched key logs:", logsRes.data);
+        setKeyAnalytics(metricsRes.data);
+        setHourlyMetricsChart(hourlyRes.data);
+        setDailyMetricsChart(dailyRes.data);
+        setLogs(logsRes.data.logs);
+      } catch (error) {
+        console.error("Error fetching key analytics:", error);
+      }
+    };
+    loadKeyAnalytics();
+    return () => {
+      isMounted = false;
+    };
+  }, [keyId]);
   return (
     <main className="lg:ml-72">
       <Navbar />

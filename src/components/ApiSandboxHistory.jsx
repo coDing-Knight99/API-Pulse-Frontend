@@ -7,7 +7,6 @@ const methodTone = {
   PATCH: "bg-amber-400/10 text-amber-300",
   DELETE: "bg-rose-400/10 text-rose-300",
 };
-const BASE_URL = import.meta.env.BASE_URL;
 
 export default function ApiSandboxHistory({ items, onSelect }) {
   return (
@@ -30,9 +29,9 @@ export default function ApiSandboxHistory({ items, onSelect }) {
             </tr>
           </thead>
           <tbody className="divide-y divide-[#20202a] text-slate-300">
-            {items.map((item) => (
+            {(Array.isArray(items) ? items : []).map((item, index) => (
               <tr
-                key={item.id}
+                key={item._id ?? item.id ?? `${item.method}-${item.url}-${index}`}
                 onClick={() => onSelect(item)}
                 className="cursor-pointer transition hover:bg-[#101018]"
               >

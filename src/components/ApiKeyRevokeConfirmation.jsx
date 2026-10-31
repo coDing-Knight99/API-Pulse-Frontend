@@ -1,5 +1,4 @@
 import { AlertTriangle, KeyRound, Trash2, X } from "lucide-react";
-const BASE_URL = import.meta.env.BASE_URL;
 const ApiKeyRevokeConfirmation = ({ apiKey, onConfirm, onCancel }) => {
   const keyName = apiKey?.name || "this API key";
   const keyTier = apiKey?.tier;

@@ -9,7 +9,6 @@ const methodClasses = {
   PATCH: "bg-amber-400/10 text-amber-300 ring-amber-400/20",
   DELETE: "bg-rose-400/10 text-rose-300 ring-rose-400/20",
 };
-const BASE_URL = import.meta.env.BASE_URL;
 export default function ApiSandboxRequestBuilder({
   method,
   setMethod,
@@ -32,7 +31,10 @@ export default function ApiSandboxRequestBuilder({
   }
 
   function addHeader() {
-    setHeaders((currentHeaders) => [...currentHeaders, { key: "", value: "" }]);
+    setHeaders((currentHeaders) => [
+      ...currentHeaders,
+      { id: crypto.randomUUID(), key: "", value: "" },
+    ]);
   }
 
   function removeHeader(index) {
@@ -48,7 +50,10 @@ export default function ApiSandboxRequestBuilder({
   }
 
   function addQueryParam() {
-    setQueryParams((currentParams) => [...currentParams, { key: "", value: "" }]);
+    setQueryParams((currentParams) => [
+      ...currentParams,
+      { id: crypto.randomUUID(), key: "", value: "" },
+    ]);
   }
 
   function removeQueryParam(index) {
@@ -120,7 +125,7 @@ export default function ApiSandboxRequestBuilder({
 
           <div className="mt-4 grid gap-3">
             {queryParams.map((param, index) => (
-              <div key={index} className="grid gap-2 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_2.25rem]">
+              <div key={param.id ?? index} className="grid gap-2 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_2.25rem]">
                 <input
                   value={param.key}
                   onChange={(event) => updateQueryParam(index, "key", event.target.value)}
@@ -166,7 +171,7 @@ export default function ApiSandboxRequestBuilder({
 
           <div className="mt-4 grid gap-3">
             {headers.map((header, index) => (
-              <div key={index} className="grid gap-2 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_2.25rem]">
+              <div key={header.id ?? index} className="grid gap-2 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_2.25rem]">
                 <input
                   value={header.key}
                   onChange={(event) => updateHeader(index, "key", event.target.value)}

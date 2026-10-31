@@ -1,6 +1,5 @@
 import { Check, Copy, KeyRound, ShieldCheck, X } from "lucide-react";
 import { useState } from "react";
-import {toast,ToastContainer} from "react-toastify";
 
 const KeyDisplay = ({ apikey, setKeyDisplay }) => {
     const [copied, setCopied] = useState(false);
@@ -20,6 +19,8 @@ const KeyDisplay = ({ apikey, setKeyDisplay }) => {
 
         toast.error("Please copy the API key before closing.");
     };
+
+const VITE_API_BASE_URL = import.meta.env.VITE_API_BASE_URL;
 
     return (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 px-4 py-6 backdrop-blur-sm">
@@ -56,7 +57,7 @@ const KeyDisplay = ({ apikey, setKeyDisplay }) => {
                     <div className="rounded-lg border border-amber-400/20 bg-amber-400/10 p-4">
                         <p className="text-sm font-semibold text-amber-300">Header usage</p>
                         <p className="mt-2 text-sm leading-6 text-slate-300">
-                            Access service using gateway url https://api-pulse-0fic.onrender.com/service/ + your-service-name + / + your-endpoint
+                            Access service using gateway url {VITE_API_BASE_URL}/service/ + your-service-name + / + your-endpoint
                         </p>
                         <p className="mt-2 text-sm leading-6 text-slate-300">
                             Send it with requests using the <span className="font-semibold text-white">x-api-key</span> header.
@@ -98,7 +99,6 @@ const KeyDisplay = ({ apikey, setKeyDisplay }) => {
                     You can close this window after copying the key.
                 </p>
             </section>
-            <ToastContainer/>
         </div>
     );
 };

@@ -6,8 +6,7 @@ import {
   Server,
   Trash2,
 } from "lucide-react";
-import {ToastContainer, toast} from "react-toastify";
-import { useState,useEffect } from "react";
+import { useState, useEffect, useCallback } from "react";
 import { useNavigate } from "react-router-dom";
 import axios from "axios";
 import Loader from "../components/Loader";
@@ -24,23 +23,22 @@ function ServiceCard({ setLoader,setEditService,fetchServices,Services }) {
   const navigate = useNavigate();
   const [deleteConfirmOpen, setDeleteConfirmOpen] = useState(false);
   const deleteService = async() =>{
+    setLoader(true);
     try{
-      setLoader(true);
       console.log("Deleting service with ID:", Services._id);
       await axios.post(`${Base_URL}/delete-service`,{serviceId: Services._id},{
         withCredentials: true,
       })
-      setLoader(true);
       await fetchServices();
-      setLoader(false);
     }catch(error)
     {
       console.error("Error deleting service",error)
+    } finally {
+      setLoader(false);
     }
   }
   return (
     <article className="rounded-lg border border-[#20202a] bg-[#0b0b12] p-6 shadow-2xl shadow-black/10 transition hover:border-purple-400/25 hover:bg-[#101018]">
-        <ToastContainer/>
       {deleteConfirmOpen && (
         <ServiceDeleteConfirm
           service={Services}
@@ -199,34 +197,29 @@ export default function Service() {
   const [loader, setloader] = useState(false);
   const [addService, setaddService] = useState(false);
   const [editService, setEditService] = useState(null);
-  const [searchQuery, setSearchQuery] = useState("");
   const [filteredServices, setFilteredServices] = useState(null);
-    const filter=(Query)=>{
-      console.log("Filtering services with query:", Query);
-      if(!Query || Query === "")
-      {
-        console.log("No search query provided. Showing all services.");
-        setFilteredServices(Services);
-        console.log("All services:", Services);
-        console.log("Filtered services:", filteredServices);
-        return;
-      }
-      const filtered=Services.filter((service)=>{
-        return service.service_name.toLowerCase().includes(Query.toLowerCase()) || service.url.toLowerCase().includes(Query.toLowerCase());
-      })
-      setFilteredServices(filtered);
+  const filter = (Query) => {
+    if (!Services) return;
+    console.log("Filtering services with query:", Query);
+    if (!Query || Query === "") {
+      console.log("No search query provided. Showing all services.");
+      setFilteredServices(Services);
+      return;
     }
-   const fetchServices = async () => {
-    await Promise.resolve();
+    const filtered = Services.filter((service) => {
+      return service.service_name.toLowerCase().includes(Query.toLowerCase()) || service.url.toLowerCase().includes(Query.toLowerCase());
+    });
+    setFilteredServices(filtered);
+  };
+  const fetchServices = useCallback(async () => {
+    setloader(true);
     try {
-      setloader(true);
-      const response = await axios.get(`${Base_URL}/services`,{
+      const response = await axios.get(`${Base_URL}/services`, {
         withCredentials: true,
       });
-      const logsResponse = await axios.get(`${Base_URL}/userLogs`,{
+      const logsResponse = await axios.get(`${Base_URL}/userLogs`, {
         withCredentials: true,
       });
-      setloader(false);
       setServices(response.data.services);
       setFilteredServices(response.data.services);
       setLogs(logsResponse.data.logs);
@@ -234,11 +227,38 @@ export default function Service() {
       console.log("Fetched logs:", logsResponse.data);
     } catch (error) {
       console.error("Error fetching services:", error);
+    } finally {
+      setloader(false);
     }
-  };  
+  }, []);
   useEffect(() => {
-    fetchServices();
-}, []);
+    let isMounted = true;
+    const loadServices = async () => {
+      setloader(true);
+      try {
+        const [response, logsResponse] = await Promise.all([
+          axios.get(`${Base_URL}/services`, { withCredentials: true }),
+          axios.get(`${Base_URL}/userLogs`, { withCredentials: true }),
+        ]);
+        if (!isMounted) return;
+        setServices(response.data.services);
+        setFilteredServices(response.data.services);
+        setLogs(logsResponse.data.logs);
+        console.log("Fetched services:", response.data);
+        console.log("Fetched logs:", logsResponse.data);
+      } catch (error) {
+        console.error("Error fetching services:", error);
+      } finally {
+        if (isMounted) {
+          setloader(false);
+        }
+      }
+    };
+    loadServices();
+    return () => {
+      isMounted = false;
+    };
+  }, []);
   return (
     <main className="lg:ml-72">
       <Navbar/>
@@ -269,7 +289,6 @@ export default function Service() {
           <input
             type="search"
             onChange={(e)=>{
-              setSearchQuery(e.target.value);
               filter(e.target.value);
             }}
             placeholder="Search by service name or URL"

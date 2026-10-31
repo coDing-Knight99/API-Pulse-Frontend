@@ -1,5 +1,3 @@
-import React from 'react'
-
 const Loader = ({ contained = false, label = "Loading" }) => {
   return (
     <div

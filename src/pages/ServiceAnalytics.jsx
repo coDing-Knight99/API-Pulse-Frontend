@@ -8,7 +8,6 @@
   } from "lucide-react";
   import { useParams } from "react-router-dom";
   import { useState,useEffect } from "react";
-  import Loader from "../components/Loader";
   import axios from "axios";
   import Navbar from "../components/Navbar";
   import {
@@ -147,7 +146,6 @@
     const [hourlyErrors,setHourlyErrors]= useState([]);
     const [dailyRequests,setDailyRequests]= useState([]);
     const [dailyErrors,setDailyErrors]= useState([]);
-    const [dailyLatency,setDailyLatency]= useState([]);
     const [logs,setLogs]=useState([]);
     const [requests,setRequests]=useState(0);
     const [errorRate,setErrorRate]=useState("0.00");
@@ -157,7 +155,6 @@
     // const totalErrors = serviceMetrics?.serviceMetricsDaily.errors || 0;
     // const errorRate = totalRequests ? ((totalErrors / totalRequests) * 100).toFixed(2) : "0.00";
     console.log(errorRate)
-    const [loader,setLoader]=useState(false);
     const metricCards = [
     { label: "Total Requests", value: requests, icon: Activity, tone: "purple" },
     { label: "Average Latency", value: avgLatency ? `${avgLatency.toFixed(2)} ms` : "0", icon: Clock3, tone: "cyan" },
@@ -170,21 +167,13 @@
       const UTC_OFFSET = (new Date().getTimezoneOffset() / 60) * -1;
 
       const loadServiceAnalytics = async () => {
-        setLoader(true);
-
         try {
-          const metricsResponse = await axios.get(`${Base_URL}/metrics/service/${serviceId}`, {
-              withCredentials: true,
-            });
-            const hourlyResponse = await   axios.get(`${Base_URL}/metrics/servicehourlyrequests/${serviceId}`, {
-              withCredentials: true,
-            });
-            const logsResponse = await axios.get(`${Base_URL}/serviceLogs/${serviceId}`, {
-              withCredentials: true,
-            });
-            const dailyMetricsResponse = await axios.get(`${Base_URL}/metrics/servicedailymetrics/${serviceId}`, {
-              withCredentials:true,
-            });
+            const [metricsResponse, hourlyResponse, logsResponse, dailyMetricsResponse] = await Promise.all([
+              axios.get(`${Base_URL}/metrics/service/${serviceId}`, { withCredentials: true }),
+              axios.get(`${Base_URL}/metrics/servicehourlyrequests/${serviceId}`, { withCredentials: true }),
+              axios.get(`${Base_URL}/serviceLogs/${serviceId}`, { withCredentials: true }),
+              axios.get(`${Base_URL}/metrics/servicedailymetrics/${serviceId}`, { withCredentials: true }),
+            ]);
             console.log("Service Metrics:", metricsResponse.data);
           console.log("Daily Metrics:", dailyMetricsResponse.data);
           if (!isMounted) return;
@@ -196,7 +185,6 @@
           setLogs(logsResponse.data.logs);
           setDailyRequests(dailyMetricsResponse.data.dailyRequests);
           setDailyErrors(dailyMetricsResponse.data.dailyErrors);
-          setDailyLatency(dailyMetricsResponse.data.dailyLatency);
           if(metricsResponse.data.serviceGlobal.requests !== undefined) 
           {
             setRequests(metricsResponse.data.serviceGlobal.requests);
@@ -212,10 +200,6 @@
           }
         } catch (error) {
           console.error('Error fetching service analytics:', error);
-        } finally {
-          if (isMounted) {
-            setLoader(false);
-          }
         }
       };
 
@@ -254,13 +238,11 @@
     const hasHourlyErrors = hourlyErrors.length > 0;
     const hasStatusData = statusCodePieData.length > 0;
     const hasDailyRequests = dailyRequests.length > 0;
-    const hasDailyLatency = dailyLatency.length > 0;
     const hasDailyErrors = dailyErrors.length > 0;
     return (
       <main className="lg:ml-72">
         <Navbar />
         <section className="mx-auto max-w-[1440px] space-y-8 px-4 py-7 sm:px-6 lg:px-8">
-          {loader ? <Loader/> : null}
           <div className="flex flex-col gap-2">
             <p className="text-sm font-semibold uppercase tracking-wide text-purple-300">Service analytics</p>
             <h1 className="text-3xl font-bold tracking-tight text-white">Service Performance</h1>
@@ -278,7 +260,7 @@
                 <ResponsiveContainer width="100%" height="100%">
                   <AreaChart data={hourlyRequests} margin={{ top: 12, right: 20, left: 0, bottom: 10 }}>
                     <defs>
-                      <linearGradient id="requestVolume" x1="0" x2="0" y1="0" y2="1">
+                      <linearGradient id="hourlyRequestVolume" x1="0" x2="0" y1="0" y2="1">
                         <stop offset="5%" stopColor="#a855f7" stopOpacity={0.35} />
                         <stop offset="95%" stopColor="#a855f7" stopOpacity={0.02} />
                       </linearGradient>
@@ -310,7 +292,7 @@
                       dataKey="requests"
                       stroke="#a855f7"
                       strokeWidth={3}
-                      fill="url(#requestVolume)"
+                      fill="url(#hourlyRequestVolume)"
                       dot={false}
                       activeDot={{ r: 6, fill: "#c084fc", stroke: "#ffffff", strokeWidth: 2 }}
                     />
@@ -449,7 +431,7 @@
                 <ResponsiveContainer width="100%" height="100%">
                   <AreaChart data={dailyRequests} margin={{ top: 12, right: 20, left: 0, bottom: 10 }}>
                     <defs>
-                      <linearGradient id="requestVolume" x1="0" x2="0" y1="0" y2="1">
+                      <linearGradient id="dailyRequestVolume" x1="0" x2="0" y1="0" y2="1">
                         <stop offset="5%" stopColor="#a855f7" stopOpacity={0.35} />
                         <stop offset="95%" stopColor="#a855f7" stopOpacity={0.02} />
                       </linearGradient>
@@ -481,7 +463,7 @@
                       dataKey="requests"
                       stroke="#a855f7"
                       strokeWidth={3}
-                      fill="url(#requestVolume)"
+                      fill="url(#dailyRequestVolume)"
                       dot={false}
                       activeDot={{ r: 6, fill: "#c084fc", stroke: "#ffffff", strokeWidth: 2 }}
                     />
@@ -565,7 +547,7 @@
                 </thead>
                 <tbody className="divide-y divide-[#20202a] text-slate-300">
                   {logs.map((request) => (
-                    <tr key={request.id} className="transition hover:bg-[#101018]">
+                    <tr key={request._id ?? request.id} className="transition hover:bg-[#101018]">
                       <td className="py-3 pr-4 text-slate-500">{request.timestamp?new Date(request.timestamp).toLocaleString("en-IN",{
                     timeZone: "Asia/Kolkata",
                   }): null}</td>

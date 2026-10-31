@@ -1,33 +1,28 @@
-import { useState,useEffect } from "react";
+import { useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
-import {toast} from "react-toastify";
 import logo from "../assets/APIPulse.png";
+import { useAuth } from "../Context/useAuth.js";
 import {
-  Activity,
-  Bell,
   Braces,
   Gauge,
   KeyRound,
   LogOut,
   Menu,
-  Search,
   Server,
   X,
 } from "lucide-react";
-const Base_URL = import.meta.env.VITE_API_BASE_URL;
-import axios from "axios";
 const navItems = [
   { label: "Dashboard", route: "/", icon: Gauge, eyebrow: "Overview" },
   { label: "Services", route: "/services", icon: Server, eyebrow: "Registry" },
   { label: "API Keys", route: "/api-keys", icon: KeyRound, eyebrow: "Access" },
-  { label: "Sandbox", route: "/api-sandbox", icon: Braces, eyebrow: "Test APIs" },
+  { label: "API Playground", route: "/api-sandbox", icon: Braces, eyebrow: "Test APIs" },
 ];
 
 const routeTitles = {
   "/": { title: "Dashboard", section: "Gateway" },
   "/services": { title: "Services", section: "Service registry" },
   "/api-keys": { title: "API Keys", section: "Access control" },
-  "/api-sandbox": { title: "API Sandbox", section: "Developer tools" },
+  "/api-sandbox": { title: "API Playground", section: "Developer tools" },
   "/login": { title: "Login", section: "Account" },
 };
 
@@ -85,40 +80,10 @@ function NavItem({ item, active, onNavigate }) {
 }
 
 function SidebarContent({ pathname, onNavigate }) {
-  const navigate = useNavigate();
-  const [username, setUsername] = useState("");
-  const [email, setEmail] = useState("");
-  const logout = () => {
-    try{
-      const response = axios.post(`${Base_URL}/logout`,{},{
-        withCredentials: true,
-      });
-      console.log(response);
-        toast("Logged out successfully!",{className:"font-bold text-lg"});
-        navigate("/login",{replace:true});
-    }catch(error)
-    {
-      console.error("Logout failed:", error);
-      toast("Logout failed",{className:"font-bold text-lg"});
-    }
-  }
-  const userdata= async () => {
-    try{
-      const response = await axios.get(`${Base_URL}/userdata`,{
-        withCredentials: true,
-      });
-      console.log(response);
-      setUsername(response.data.username);
-      setEmail(response.data.email);
-    }catch(error)
-    {
-      console.error("Error fetching user data:", error);
-    }
-  }
+  const { user, logout } = useAuth();
+  const username = user?.username || "";
+  const email = user?.email || "";
 
-  useEffect(() => {
-    userdata();
-  }, [username,email]);
   return (
     <div className="flex h-full flex-col bg-[#050508]">
       

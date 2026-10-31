@@ -1,12 +1,8 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback } from "react";
 import {
-  Activity,
   BarChart3,
   CalendarDays,
-  Copy,
-  KeyRound,
   Plus,
-  ShieldCheck,
   Trash2,
   X,
   Zap,
@@ -17,12 +13,6 @@ import axios from "axios";
 import Navbar from "../components/Navbar";
 import KeyDisplay from "./KeyDisplay";
 import ApiKeyRevokeConfirmation from "../components/ApiKeyRevokeConfirmation";
-const toneClasses = {
-  purple: "bg-purple-500/12 text-purple-300 ring-purple-400/25",
-  emerald: "bg-emerald-400/10 text-emerald-300 ring-emerald-400/20",
-  amber: "bg-amber-400/10 text-amber-300 ring-amber-400/20",
-  rose: "bg-rose-400/10 text-rose-300 ring-rose-400/20",
-};
 const Base_URL = import.meta.env.VITE_API_BASE_URL;
 const statusClasses = {
   Active: "bg-emerald-400/10 text-emerald-300 ring-emerald-400/20",
@@ -53,22 +43,6 @@ const apiKeyPlans = [
   },
 ];
 
-
-function UsageChart({ values }) {
-  const maxValue = Math.max(...values);
-
-  return (
-    <div className="flex h-24 items-end gap-2">
-      {values.map((value, index) => (
-        <div
-          key={`${value}-${index}`}
-          className="flex-1 rounded-t bg-purple-500/80"
-          style={{ height: `${Math.max((value / maxValue) * 100, 8)}%` }}
-        />
-      ))}
-    </div>
-  );
-}
 
 function KeyCard({ apiKey, onRevokeRequest }) {
   return (
@@ -107,7 +81,7 @@ function KeyCard({ apiKey, onRevokeRequest }) {
         </div>
       </div>
 
-      <div className="mt-5 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="mt-5 grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
         <div className="rounded-lg border border-[#20202a] bg-[#08080d] p-3">
           <p className="text-xs font-medium text-slate-500">Name</p>
           <p className="mt-2 font-semibold text-white">{apiKey.name}</p>
@@ -119,10 +93,6 @@ function KeyCard({ apiKey, onRevokeRequest }) {
         <div className="rounded-lg border border-[#20202a] bg-[#08080d] p-3">
           <p className="text-xs font-medium text-slate-500">Created date</p>
           <p className="mt-2 font-semibold text-white">{new Date(apiKey.createDate).toISOString().split('T')[0]}</p>
-        </div>
-        <div className="rounded-lg border border-[#20202a] bg-[#08080d] p-3">
-          <p className="text-xs font-medium text-slate-500">Request count</p>
-          <p className="mt-2 font-semibold text-white">{apiKey.requestsCount}</p>
         </div>
       </div>
 
@@ -137,10 +107,11 @@ function KeyCard({ apiKey, onRevokeRequest }) {
   );
 }
 
-function GenerateKeyModal({ onClose, setLoader, fetchApiKeys, fetchlogs, setKeyDisplay }) {
+function GenerateKeyModal({ onClose, loader, setLoader, fetchApiKeys, fetchlogs, setKeyDisplay }) {
   const [apiKeyName, setApiKeyName] = useState("");
   const [apiKeyTier, setApiKeyTier] = useState("Starter");
   const handleGenerate = async () => {
+    setLoader(true);
     try {
       const response = await axios.post(`${Base_URL}/create-api-key`, {
         name: apiKeyName,
@@ -149,17 +120,19 @@ function GenerateKeyModal({ onClose, setLoader, fetchApiKeys, fetchlogs, setKeyD
         withCredentials: true,
       });
       setKeyDisplay(response.data.apiKey);
-      setLoader(true);
-      await fetchApiKeys();
-      await fetchlogs();
-      setLoader(false);
+      await Promise.all([fetchApiKeys(), fetchlogs()]);
+      return true;
     }
     catch (error) {
       console.error("Error generating API key:", error);
+      return false;
+    } finally {
+      setLoader(false);
     }
   };
   return (
     <div onClick={onClose} className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 px-4 backdrop-blur-sm">
+      {loader && <Loader />}
       <section onClick={(e) => e.stopPropagation()} className="max-h-[90vh] w-full max-w-3xl overflow-y-auto rounded-lg border border-[#20202a] bg-[#0b0b12] p-5 shadow-2xl shadow-black sm:p-6">
         <div className="flex items-start justify-between gap-4">
           <div>
@@ -199,7 +172,7 @@ function GenerateKeyModal({ onClose, setLoader, fetchApiKeys, fetchlogs, setKeyD
                 <div
                   key={plan.name}
                   onClick={() => setApiKeyTier(plan.name)}
-                  className={`rounded-lg border hover:${plan.tone}/70 p-4 ring-1 ring-inset ring-white/5 ${plan.tone} ${apiKeyTier === plan.name ? "shadow-lg shadow-purple-500/20 scale-105 transition-transform" : "cursor-pointer"}`}
+                  className={`rounded-lg border p-4 ring-1 ring-inset ring-white/5 transition hover:brightness-110 ${plan.tone} ${apiKeyTier === plan.name ? "shadow-lg shadow-purple-500/20 scale-105 transition-transform" : "cursor-pointer"}`}
                 >
                   <div className="flex items-start justify-between gap-3">
                     <p className="text-sm font-semibold text-white">{plan.name}</p>
@@ -232,10 +205,10 @@ function GenerateKeyModal({ onClose, setLoader, fetchApiKeys, fetchlogs, setKeyD
           <button
             type="button"
             onClick={async () => {
-              setLoader(true);
-              await handleGenerate();
-              setLoader(false);
-              onClose();
+              const created = await handleGenerate();
+              if (created) {
+                onClose();
+              }
             }
           }
           className="inline-flex h-10 items-center gap-2 rounded-lg bg-purple-500 px-4 text-sm font-semibold text-white transition hover:bg-purple-400"
@@ -305,7 +278,7 @@ export default function ApiKeys() {
   const [apiLogs, setApiLogs] = useState([]);
   const [keyDisplay, setKeyDisplay] = useState(null);
   const [pendingRevokeKey, setPendingRevokeKey] = useState(null);
-  const fetchApiKeys = async () => {
+  const fetchApiKeys = useCallback(async () => {
     try {
       const response = await axios.get(`${Base_URL}/api-keys`, {
         withCredentials: true,
@@ -316,8 +289,8 @@ export default function ApiKeys() {
     catch (error) {
       console.error("Error fetching API keys:", error);
     }
-  };
-  const fetchlogs= async()=>{
+  }, []);
+  const fetchlogs = useCallback(async () => {
     try {
       const response = await axios.get(`${Base_URL}/userLogs`, {
         withCredentials: true,
@@ -328,28 +301,33 @@ export default function ApiKeys() {
     catch (error) {
       console.error("Error fetching API logs:", error);
     }
-  };
+  }, []);
   const revokeKey = async (keyId) => {
+    setLoader(true);
     try {
       await axios.post(`${Base_URL}/revoke-api-key`, { keyId }, {
         withCredentials: true,
       });
-      setLoader(true);
-      await fetchApiKeys();
-      await fetchlogs();
-      setLoader(false);
+      await Promise.all([fetchApiKeys(), fetchlogs()]);
     }
     catch (error) {
       console.error("Error revoking API key:", error);
+    } finally {
+      setLoader(false);
     }
   };
    
   useEffect(() => {
-    setLoader(true);
-    fetchApiKeys();
-    fetchlogs();
-    setLoader(false);
-  }, []);
+    const loadData = async () => {
+      setLoader(true);
+      try {
+        await Promise.all([fetchApiKeys(), fetchlogs()]);
+      } finally {
+        setLoader(false);
+      }
+    };
+    loadData();
+  }, [fetchApiKeys, fetchlogs]);
   return (
     <main className="lg:ml-72">
       {
@@ -386,7 +364,7 @@ export default function ApiKeys() {
         <RecentRequests requests={apiLogs?apiLogs:[]} />
       </section>
 
-      {generateOpen && <GenerateKeyModal onClose={() => setGenerateOpen(false)} setLoader={setLoader} fetchApiKeys={fetchApiKeys} fetchlogs={fetchlogs} setKeyDisplay={setKeyDisplay} />}
+      {generateOpen && <GenerateKeyModal onClose={() => setGenerateOpen(false)} loader={loader} setLoader={setLoader} fetchApiKeys={fetchApiKeys} fetchlogs={fetchlogs} setKeyDisplay={setKeyDisplay} />}
       {pendingRevokeKey && (
         <ApiKeyRevokeConfirmation
           apiKey={pendingRevokeKey}

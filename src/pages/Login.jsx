@@ -1,9 +1,9 @@
-import React, { useState } from "react";
+import { useState } from "react";
 import axios from "axios";
 import { toast } from "react-toastify";
 import Loader from "../components/Loader";
-import { ToastContainer } from "react-toastify";
 import { useNavigate } from "react-router-dom";
+import { useAuth } from "../Context/useAuth.js";
 const Base_URL = import.meta.env.VITE_API_BASE_URL;
 
 const Login = () => {
@@ -15,8 +15,8 @@ const Login = () => {
   const [emaillog, setemaillog] = useState('')
   const [passwordlog, setpasswordlog] = useState('')
   const navigate = useNavigate();
+  const { checkAuth } = useAuth();
   const Register = async function(){
-    console.log({username,email,password});
     try{
         setloader(true);
         const res=await axios.post(`${Base_URL}/register`,{username,email,password},{
@@ -38,6 +38,7 @@ const Login = () => {
             });
             toast(resLog.data.message,{className:"font-bold text-lg background-black text-white"});
             console.log(res.data);
+            await checkAuth();
             navigate('/',{replace:true})
           }
           catch(error)
@@ -54,20 +55,20 @@ const Login = () => {
     {
         setloader(false);
         console.error('Error registering user:', error);
-        toast(error.response.data.message||"Registration Failed",{className:"font-bold text-lg"});
+        toast(error.response?.data?.message || "Registration Failed",{className:"font-bold text-lg"});
     }
 }
 const handleLogin = async function(){
-  console.log({emaillog,passwordlog});
   try{
     setloader(true);
-    const res = await axios.post(`${Base_URL}/login`,{email:emaillog,password:passwordlog},{
+    await axios.post(`${Base_URL}/login`,{email:emaillog,password:passwordlog},{
       withCredentials:true
     });
     document.getElementById("emaillog").value='';
     document.getElementById("passwordlog").value='';
     setpasswordlog('');
     setemaillog('');
+    await checkAuth();
     setloader(false);
     // toast(res.data.message,{className:"font-bold text-lg"});
     navigate('/',{replace:true})
@@ -75,14 +76,13 @@ const handleLogin = async function(){
   }catch(error){
     setloader(false);
     console.log("Error Logging In");
-    toast(error.response.data.message || "Login Failed",{className:"font-bold text-lg"});
+    toast(error.response?.data?.message || "Login Failed",{className:"font-bold text-lg"});
   }
   
 }
 
   return (
     <div className="relative flex min-h-screen w-full overflow-hidden bg-[#050508] text-slate-100">
-      <ToastContainer className="font-bold text-lg background-black text-white"/>
       {loader && <Loader/>}
       <div
         className={`absolute top-0 hidden h-full w-1/2 overflow-hidden border-[#20202a] transition-all duration-700 ease-in-out lg:block lg:z-50 ${
@@ -225,15 +225,14 @@ const handleLogin = async function(){
             Already have an account?{" "}
             <span
               onClick={() => {
-                setIsLogin(true)
-                document.getElementById("name").value='';
-        document.getElementById("email").value='';
-        document.getElementById("password").value='';
-        setusername('');
-        setemail('');
-        setpassword('');
-              }
-              }
+                setIsLogin(true);
+                document.getElementById("username").value = '';
+                document.getElementById("email").value = '';
+                document.getElementById("password").value = '';
+                setusername('');
+                setemail('');
+                setpassword('');
+              }}
               className="cursor-pointer font-medium text-purple-300 transition hover:text-purple-200 hover:underline"
             >
               Log in
