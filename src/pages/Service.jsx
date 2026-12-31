@@ -6,6 +6,7 @@ import {
   Server,
   Trash2,
 } from "lucide-react";
+import {ToastContainer} from "react-toastify";
 import { useState, useEffect, useCallback } from "react";
 import { useNavigate } from "react-router-dom";
 import axios from "axios";
@@ -39,6 +40,7 @@ function ServiceCard({ setLoader,setEditService,fetchServices,Services }) {
   }
   return (
     <article className="rounded-lg border border-[#20202a] bg-[#0b0b12] p-6 shadow-2xl shadow-black/10 transition hover:border-purple-400/25 hover:bg-[#101018]">
+        <ToastContainer/>
       {deleteConfirmOpen && (
         <ServiceDeleteConfirm
           service={Services}

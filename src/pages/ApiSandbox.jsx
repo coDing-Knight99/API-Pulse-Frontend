@@ -4,13 +4,14 @@ import ApiSandboxRequestBuilder from "../components/ApiSandboxRequestBuilder";
 import ApiSandboxResponseViewer from "../components/ApiSandboxResponseViewer";
 import Loader from "../components/Loader";
 import axios from "axios";
+import { ToastContainer, toast } from "react-toastify";
 import Navbar from "../components/Navbar";
 export default function ApiSandbox() {
   const [method, setMethod] = useState("GET");
   const [url, setUrl] = useState("");
   const [queryParams, setQueryParams] = useState([]);
   const [headers, setHeaders] = useState([]);
-  const [body, setBody] = useState("[\n{\n\n}\n]");
+  const [body, setBody] = useState("");
   const [history, setHistory] = useState([]);
   const [response, setResponse] = useState([]);
   const [loader, setLoader] = useState(false);
@@ -128,10 +129,11 @@ export default function ApiSandbox() {
   return (
     <main className="lg:ml-72">
       <Navbar />
+      <ToastContainer position="top-right" autoClose={5000} hideProgressBar={false} newestOnTop={false} closeOnClick rtl={false} pauseOnFocusLoss draggable pauseOnHover theme="dark" />
       {loader && <Loader />}
       <section className="mx-auto max-w-[1440px] space-y-6 px-4 py-7 sm:px-6 lg:px-8">
         <div className="flex flex-col gap-2">
-          <p className="text-sm font-semibold uppercase tracking-wide text-purple-300">Developer Tool</p>
+          <p className="text-sm font-semibold uppercase trackin g-wide text-purple-300">Developer Tool</p>
           <h1 className="text-3xl font-bold tracking-tight text-white">API Playground</h1>
           <p className="max-w-2xl text-sm text-slate-400">
             Test and debug your APIs with our interactive testing environment
